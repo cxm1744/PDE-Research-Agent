@@ -1,0 +1,8 @@
+{
+  "openfoam_target": "foundation-v10",
+  "source": {
+    "reference_url": "https://openfoam.org/version/10/",
+    "release": "Foundation OpenFOAM v10"
+  },
+  "wm_project_version": "10"
+}

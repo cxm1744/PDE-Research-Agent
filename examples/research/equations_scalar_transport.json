@@ -1,0 +1,10 @@
+{
+  "equations": ["dt(theta) + speed*dx(theta) = kappa*lap(theta) - decay*value(theta)"],
+  "parameters": {"speed": 0.7, "kappa": 0.025, "decay": 0.4},
+  "dimension": 2,
+  "bounds": [[0, 2], [0, 1]],
+  "boundary": "periodic",
+  "initial": {"kind": "scalar", "value": "0.3+sin(2*pi*x/Lx)*cos(2*pi*y/Ly)+0.1*cos(4*pi*x/Lx)"},
+  "final_time": 0.2,
+  "numerics": {"nx": 16, "ny": 12, "dt": 0.0025, "write_every": 20}
+}

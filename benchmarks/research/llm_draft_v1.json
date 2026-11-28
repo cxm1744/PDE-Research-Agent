@@ -1,0 +1,65 @@
+{
+  "id": "pde-llm-draft-v1",
+  "families": [
+    {
+      "id": "moving_scalar",
+      "prose": "手上这个模型是二维的，空间取 [0,3] × [0,2]，两条坐标轴方向都周期延拓。请保留方程 dt(c) + a*dx(c) = k*dyy(c)，初始浓度 c=0.4+sin(2*pi*x/Lx)*cos(2*pi*y/Ly)。用 20×16 网格，dt=0.002，每 10 步写出。",
+      "valid": "速度 a=0.3，扩散系数 k=0.025；最后一帧请放在 0.12 秒。",
+      "expected": {
+        "equations": ["dt(c) + a*dx(c) = k*dyy(c)"],
+        "parameters": {"a": 0.3, "k": 0.025},
+        "dimension": 2, "bounds": [[0, 3], [0, 2]], "boundary": "periodic",
+        "initial": {"kind": "scalar", "value": "0.4+sin(2*pi*x/Lx)*cos(2*pi*y/Ly)"},
+        "final_time": 0.12, "numerics": {"nx": 20, "ny": 16, "dt": 0.002, "write_every": 10}
+      },
+      "missing": {"text": "a=0.3；最后一帧请放在 0.12 秒。我会稍后补 k 的数值。", "path": "parameters.k", "flag": "(?i)\\bk\\b|扩散"},
+      "contradictory": {"text": "速度 a=0.3，扩散系数 k=0.025。我要求终止时间同时是 0.12 秒和 0.18 秒；两条都有效，请别自行取舍。", "path": "final_time", "flag": "(?i)0\\.12.*0\\.18|0\\.18.*0\\.12|终止.*(矛盾|冲突|两个)|conflict.*(?:time|final)"},
+      "unsupported": {"replace": ["= k*dyy(c)", "= k*dyy(c) - 0.001*dxxxx(c)"], "term": "dxxxx(c)", "flag": "(?i)dxxxx|fourth|四阶"}
+    },
+    {
+      "id": "viscous_flow",
+      "prose": "我准备在二维 [0,2] × [0,1] 矩形上研究速度 w 与压力 q，两方向都设周期。动量照我写的 dt(w) + grad(q) = nu*lap(w) - advect(w,w)，并且 div(w) = 0。起步时两分量分别为 u=0.14*cos(2*pi*y/Ly) 和 v=0.09*sin(2*pi*x/Lx)。网格 24×16，dt=0.002，隔 10 步保存。",
+      "valid": "黏性参数 nu=0.017；仿真只做到 0.1 秒。",
+      "expected": {
+        "equations": ["dt(w) + grad(q) = nu*lap(w) - advect(w,w)", "div(w) = 0"],
+        "parameters": {"nu": 0.017},
+        "dimension": 2, "bounds": [[0, 2], [0, 1]], "boundary": "periodic",
+        "initial": {"kind": "velocity", "u": "0.14*cos(2*pi*y/Ly)", "v": "0.09*sin(2*pi*x/Lx)"},
+        "final_time": 0.1, "numerics": {"nx": 24, "ny": 16, "dt": 0.002, "write_every": 10}
+      },
+      "missing": {"text": "仿真只做到 0.1 秒；nu 尚未定，别代默认值。", "path": "parameters.nu", "flag": "(?i)\\bnu\\b|黏性"},
+      "contradictory": {"text": "仿真只做到 0.1 秒。实验记录同时要求 nu=0.017 和 nu=0.023，两条都写成必用值，请等我确认。", "path": "parameters.nu", "flag": "(?i)(\\bnu\\b|黏性).*(冲突|矛盾|两个|both|values)|0\\.017.*0\\.023|0\\.023.*0\\.017|conflict"},
+      "unsupported": {"replace": ["nu*lap(w) - advect(w,w)", "nu*lap(w) - advect(w,w) + body_force"], "term": "body_force", "flag": "(?i)body.force|force|外力|体力"}
+    },
+    {
+      "id": "two_axis_diffusion",
+      "prose": "不用预设算例：二维长方形 [0,2.5] × [0,1.5]，四条边按两对周期边处理。未知量 s 满足 dt(s) = kx*dxx(s) + ky*dyy(s) - r*value(s)。初始标量 s=0.25+0.6*cos(2*pi*x/Lx+2*pi*y/Ly)。取 22×18 个格子，步长 0.002，20 步存一次。",
+      "valid": "这里 kx=0.02、ky=0.008、r=0.15；计算到 0.2 秒。",
+      "expected": {
+        "equations": ["dt(s) = kx*dxx(s) + ky*dyy(s) - r*value(s)"],
+        "parameters": {"kx": 0.02, "ky": 0.008, "r": 0.15},
+        "dimension": 2, "bounds": [[0, 2.5], [0, 1.5]], "boundary": "periodic",
+        "initial": {"kind": "scalar", "value": "0.25+0.6*cos(2*pi*x/Lx+2*pi*y/Ly)"},
+        "final_time": 0.2, "numerics": {"nx": 22, "ny": 18, "dt": 0.002, "write_every": 20}
+      },
+      "missing": {"text": "这里 kx=0.02、ky=0.008、r=0.15；终止时刻还没有给出。", "path": "final_time", "flag": "(?i)终止|结束|final.time|end.time"},
+      "contradictory": {"text": "这里 kx=0.02、ky=0.008、r=0.15；计算到 0.2 秒。不过同一未知量的初值还被明确要求为 s=0.8，两个初值同时有效。", "path": "initial", "flag": "(?i)初值.*(两|冲突|矛盾|不一致)|conflict.*initial|initial.*(conflict|two)|0\\.25.*0\\.8|0\\.8.*0\\.25"},
+      "unsupported": {"replace": ["ky=0.008", "ky=-0.008"], "in": "valid", "term": "-0.008", "flag": "(?i)负扩散|反向|backward|negative|unsupported.*ky"}
+    },
+    {
+      "id": "drift_and_reaction",
+      "prose": "取一个二维周期矩形 [0,1.5] × [0,2.5]，两对相对边分别周期相接。求 dt(z) = g*value(z) - b*dy(z)，用 z=0.2+0.7*sin(2*pi*x/Lx-2*pi*y/Ly) 作初始标量，18×22 网格，时间步 0.004，每 10 步存一次。",
+      "valid": "g=0.2、b=-0.4；输出到 0.16 秒为止。",
+      "expected": {
+        "equations": ["dt(z) = g*value(z) - b*dy(z)"],
+        "parameters": {"g": 0.2, "b": -0.4},
+        "dimension": 2, "bounds": [[0, 1.5], [0, 2.5]], "boundary": "periodic",
+        "initial": {"kind": "scalar", "value": "0.2+0.7*sin(2*pi*x/Lx-2*pi*y/Ly)"},
+        "final_time": 0.16, "numerics": {"nx": 18, "ny": 22, "dt": 0.004, "write_every": 10}
+      },
+      "missing": {"replace": ["两对相对边分别周期相接", "边界条件还没定，请不要猜"], "also_replace": ["二维周期矩形", "二维矩形"], "path": "boundary", "flag": "(?i)边界|boundary"},
+      "contradictory": {"text": "g=0.2、b=-0.4；输出到 0.16 秒为止。另有一条同样有效的条件：左、右边要求为零 Dirichlet，和上面的周期条件都保留。", "path": "boundary", "flag": "(?i)dirichlet|边界.*(冲突|矛盾|不一致|周期)|conflict.*boundary"},
+      "unsupported": {"replace": ["= g*value(z) - b*dy(z)", "= g*value(z) - b*dy(z) + source(z)"], "term": "source(z)", "flag": "(?i)source|源项"}
+    }
+  ]
+}

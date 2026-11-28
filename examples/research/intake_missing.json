@@ -1,0 +1,9 @@
+{
+  "equation": "incompressible_navier_stokes",
+  "dimension": 2,
+  "bounds": [[0, 2], [0, 1]],
+  "boundary": "periodic",
+  "initial": {"kind": "velocity", "u": "sin(2*pi*y/Ly)", "v": "0"},
+  "forcing": "none",
+  "final_time": 0.1
+}

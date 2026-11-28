@@ -1,0 +1,10 @@
+{
+  "equations": ["growth*value(zeta) - drift*dy(zeta) = dt(zeta)"],
+  "parameters": {"drift": -0.35, "growth": 0.12},
+  "dimension": 2,
+  "bounds": [[0, 3], [0, 2]],
+  "boundary": "periodic",
+  "initial": {"kind": "scalar", "value": "cos(2*pi*x/Lx+2*pi*y/Ly)+0.2*sin(4*pi*y/Ly)"},
+  "final_time": 0.2,
+  "numerics": {"nx": 18, "ny": 16, "dt": 0.005, "write_every": 10}
+}

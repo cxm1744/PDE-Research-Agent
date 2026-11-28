@@ -1,0 +1,10 @@
+{
+  "equations": ["dt(w) + grad(q) = nu*lap(w) - advect(w,w)", "0 = div(w)"],
+  "parameters": {"nu": 0.018},
+  "dimension": 2,
+  "bounds": [[0, 3], [0, 2]],
+  "boundary": "periodic",
+  "initial": {"kind": "velocity", "u": "0.16*cos(2*pi*y/Ly)", "v": "0.11*sin(2*pi*x/Lx)"},
+  "final_time": 0.12,
+  "numerics": {"nx": 18, "ny": 12, "dt": 0.006, "write_every": 5}
+}

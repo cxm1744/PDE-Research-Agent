@@ -1,0 +1,93 @@
+{
+  "id": "pde-harness-bench-v1",
+  "scope": "Designed regression prompts for the supported 2D contract, plus a small frozen retrieval track. Not an independent held-out estimate of general PDE ability.",
+  "positive": [
+    {
+      "id": "scalar_reordered_drift_decay",
+      "format": "equations",
+      "input": {
+        "equations": ["0 = dt(chi) + a*dx(chi) - sigma*value(chi)"],
+        "parameters": {"a": -0.3, "sigma": -0.18},
+        "dimension": 2, "bounds": [[0, 2.5], [0, 1.5]], "boundary": "periodic",
+        "initial": {"kind": "scalar", "value": "0.2+0.7*cos(2*pi*x/Lx+2*pi*y/Ly)"},
+        "final_time": 0.16, "numerics": {"nx": 20, "ny": 16, "dt": 0.005, "write_every": 8}
+      },
+      "expect": {"backend": "periodic_scalar_fd", "time": 0.16, "field": "chi",
+        "oracle": {"basis": "cos", "mean": 0.2, "amplitude": 0.7, "modes": [1, 1],
+                   "box": [2.5, 1.5], "drift": [-0.3, 0], "diffusion": [0, 0], "reaction": -0.18,
+                   "maximum_relative_l2": 0.02}}
+    },
+    {
+      "id": "question_y_only_diffusion",
+      "format": "question",
+      "input": "计算一个二维周期矩形。\n区域是 [0,3] × [0,2]。\n方程：dt(aq) = d*dyy(aq)。\n系数：d=0.06。\n初始标量：aq=0.6+sin(2*pi*x/Lx+2*pi*y/Ly)。\n算到 t=0.16。\n网格：18×14；时间步为 0.004；每10步保存。\n",
+      "expect": {"backend": "periodic_scalar_fd", "time": 0.16, "field": "aq",
+        "oracle": {"basis": "sin", "mean": 0.6, "amplitude": 1, "modes": [1, 1],
+                   "box": [3, 2], "drift": [0, 0], "diffusion": [0, 0.06], "reaction": 0,
+                   "maximum_relative_l2": 0.01}}
+    },
+    {
+      "id": "vector_sign_and_names",
+      "format": "equations", "study": "both",
+      "input": {
+        "equations": ["2*grad(pr) - 2*mu*lap(vel) = -2*advect(vel,vel) - 2*dt(vel)", "-div(vel) = 0"],
+        "parameters": {"mu": 0.018},
+        "dimension": 2, "bounds": [[0, 2.5], [0, 1.25]], "boundary": "periodic",
+        "initial": {"kind": "velocity", "u": "0.19*cos(2*pi*y/Ly)", "v": "0.09*sin(2*pi*x/Lx)"},
+        "final_time": 0.09, "numerics": {"nx": 20, "ny": 12, "dt": 0.003, "write_every": 5}
+      },
+      "expect": {"backend": "foundation_openfoam_v10_icofoam", "time": 0.09, "velocity": "vel", "pressure": "pr"}
+    },
+    {
+      "id": "zero_norm_reference",
+      "format": "equations",
+      "input": {
+        "equations": ["dt(z) = 0.02*lap(z)"],
+        "dimension": 2, "bounds": [[0, 1], [0, 1]], "boundary": "periodic",
+        "initial": {"kind": "scalar", "value": "0"},
+        "final_time": 0.05, "numerics": {"nx": 10, "ny": 8, "dt": 0.005, "write_every": 5}
+      },
+      "expect": {"backend": "periodic_scalar_fd", "time": 0.05, "field": "z",
+        "oracle": {"basis": "cos", "mean": 0, "amplitude": 0, "modes": [0, 0],
+                   "box": [1, 1], "drift": [0, 0], "diffusion": [0.02, 0.02], "reaction": 0,
+                   "zero_field": true}}
+    }
+  ],
+  "rejections": [
+    {"id": "missing_named_coefficient", "base": "scalar_reordered_drift_decay",
+     "edits": [{"path": "parameters.sigma", "delete": true}], "expected": "missing_parameter"},
+    {"id": "omitted_boundary", "base": "scalar_reordered_drift_decay",
+     "edits": [{"path": "boundary", "delete": true}], "expected": "missing_conditions"},
+    {"id": "fourth_order_added", "base": "scalar_reordered_drift_decay",
+     "edits": [{"path": "equations", "value": ["0 = dt(chi) + a*dx(chi) - sigma*value(chi) - dxxxx(chi)"]}],
+     "expected": "unsupported_equation_term"},
+    {"id": "force_not_silently_removed", "base": "vector_sign_and_names",
+     "edits": [{"path": "equations", "value": ["dt(vel)+advect(vel,vel)+grad(pr) = mu*lap(vel)+force", "div(vel)=0"]}],
+     "expected": "unsupported_equation_term"},
+    {"id": "divergent_initial_velocity", "base": "vector_sign_and_names",
+     "edits": [{"path": "initial.u", "value": "sin(2*pi*x/Lx)"}, {"path": "initial.v", "value": "0"}],
+     "expected": "contradictory_conditions"},
+    {"id": "one_backward_direction", "base": "question_y_only_diffusion",
+     "replace": ["d=0.06", "d=-0.06"], "expected": "unsupported_diffusivity"},
+    {"id": "unresolved_force_in_prose", "base": "question_y_only_diffusion",
+     "append": "另外还有一项体力，暂时没有定下来。\n", "expected": "unconfirmed_original_text"},
+    {"id": "two_declared_terminal_times", "base": "question_y_only_diffusion",
+     "append": "终止时间是 t=0.22。\n", "expected": "contradictory_conditions"},
+    {"id": "boundary_not_supported", "base": "scalar_reordered_drift_decay",
+     "edits": [{"path": "boundary", "value": "inlet_outlet"}], "expected": "unsupported_boundary"}
+  ],
+  "rag": [
+    {"id": "cavity_ico_exact", "form": "identifier", "case": "cavity", "solver": "icoFoam",
+     "query": "case name: cavity\ncase domain: incompressible\ncase solver: icoFoam"},
+    {"id": "step_exact", "form": "identifier", "case": "pitzDaily", "solver": "simpleFoam",
+     "query": "case name: pitzDaily\ncase domain: incompressible\ncase solver: simpleFoam"},
+    {"id": "dam_exact", "form": "identifier", "case": "damBreak", "solver": "interFoam",
+     "query": "case name: damBreak\ncase domain: multiphase\ncase solver: interFoam"},
+    {"id": "cavity_en", "form": "paraphrase", "case": "cavity", "solver": "icoFoam",
+     "query": "Show the tutorial for an incompressible laminar square enclosure with a sliding upper wall and a transient velocity-pressure time integration."},
+    {"id": "step_zh", "form": "paraphrase", "case": "pitzDaily", "solver": "simpleFoam",
+     "query": "找一个不可压稳态湍流在后向台阶之后发生分离的教程，压力速度耦合用SIMPLE。"},
+    {"id": "dam_zh", "form": "paraphrase", "case": "damBreak", "solver": "interFoam",
+     "query": "找水柱突然溃塌、空气和水自由界面随时间变化的两相流教程。"}
+  ]
+}

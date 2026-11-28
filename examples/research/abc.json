@@ -1,0 +1,9 @@
+{
+  "benchmark": "abc_3d",
+  "dimension": 3,
+  "end_time": 0.2,
+  "viscosity": 0.02,
+  "cells_per_axis": 12,
+  "delta_t": 0.01,
+  "write_every": 2
+}

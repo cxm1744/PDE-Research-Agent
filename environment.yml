@@ -1,0 +1,9 @@
+# Python bootstrap only; application dependencies live in pyproject.toml.
+# After activation: python -m pip install -c constraints.txt -e ".[mesh]"
+name: FoamAgent
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python=3.12.9
+  - pip

@@ -1,0 +1,9 @@
+{
+  "equation": "heat",
+  "dimension": 2,
+  "bounds": [[0, 2], [0, 1]],
+  "boundary": "periodic",
+  "initial": {"kind": "benchmark", "name": "temperature_fourier_mode"},
+  "forcing": "none",
+  "final_time": 0.1
+}

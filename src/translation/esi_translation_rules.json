@@ -1,0 +1,35 @@
+{
+  "file_maps": {
+    "constant/momentumTransport": "constant/turbulenceProperties",
+    "constant/physicalProperties": "constant/thermophysicalProperties"
+  },
+  "application_maps": {
+    "buoyantFoam": "buoyantPimpleFoam"
+  },
+  "property_entry_maps": {
+    "viscosityModel": {
+      "replacement": "transportModel",
+      "files": ["physicalProperties", "thermophysicalProperties", "transportProperties"]
+    }
+  },
+  "blacklisted_solvers": [
+    "adjointShapeOptimisationFoam",
+    "boundaryFoam"
+  ],
+  "transient_solvers": [
+    "icoFoam",
+    "pisoFoam",
+    "pimpleFoam",
+    "rhoPimpleFoam",
+    "rhoCentralFoam",
+    "interFoam",
+    "multiphaseInterFoam"
+  ],
+  "solvers_using_transport_properties": [
+    "icoFoam",
+    "pisoFoam",
+    "simpleFoam",
+    "pimpleFoam"
+  ],
+  "pfinal_block": "\n\n    pFinal\n    {\n        $p;\n        relTol          0;\n    }"
+}

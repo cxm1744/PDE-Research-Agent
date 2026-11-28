@@ -1,0 +1,10 @@
+{
+  "equation": "incompressible_navier_stokes",
+  "dimension": 2,
+  "bounds": [[0, 6.283185307179586], [0, 6.283185307179586]],
+  "boundary": "periodic",
+  "initial": {"kind": "benchmark", "name": "taylor_green_2d", "amplitude": 1},
+  "viscosity": 0.01,
+  "forcing": "none",
+  "final_time": 0.5
+}

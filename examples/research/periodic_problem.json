@@ -1,0 +1,14 @@
+{
+  "equation": "incompressible_navier_stokes",
+  "dimension": 2,
+  "bounds": [[0, 2], [0, 1]],
+  "boundary": "periodic",
+  "initial": {
+    "kind": "streamfunction",
+    "psi": "0.04*sin(2*pi*x/Lx)*sin(2*pi*y/Ly)+0.015*sin(4*pi*x/Lx)*sin(2*pi*y/Ly)"
+  },
+  "viscosity": 0.02,
+  "forcing": "none",
+  "final_time": 0.1,
+  "numerics": {"nx": 24, "ny": 16, "dt": 0.005, "write_every": 5}
+}

@@ -1,0 +1,9 @@
+{
+  "benchmark": "taylor_green_2d",
+  "dimension": 2,
+  "end_time": 0.5,
+  "viscosity": 0.01,
+  "cells_per_axis": 24,
+  "delta_t": 0.005,
+  "write_every": 10
+}

@@ -1,0 +1,16 @@
+{
+  "benchmark": "periodic_2d",
+  "dimension": 2,
+  "end_time": 0.1,
+  "viscosity": 0.02,
+  "length": 2.0,
+  "length_y": 1.0,
+  "cells_per_axis": 24,
+  "cells_y": 16,
+  "delta_t": 0.005,
+  "write_every": 5,
+  "initial_condition": {
+    "kind": "streamfunction",
+    "psi": "0.04*sin(2*pi*x/Lx)*sin(2*pi*y/Ly)+0.015*sin(4*pi*x/Lx)*sin(2*pi*y/Ly)"
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "id": "pde-field-accuracy-v1",
+  "metric": "terminal volume-weighted relative L2 field error",
+  "gold_limit": 0.03,
+  "challenge_limit": 0.08,
+  "challenge_reference_gap_limit": 0.01,
+  "gold": [
+    {"id":"G01","family":"diffusion","box":[1,1],"grid":[20,20],"t":0.12,"steps":120,"terms":[0,0,0.02,0.02,0],"modes":[[1,1,0.6,"sin"]],"mean":0.3},
+    {"id":"G02","family":"advection","box":[3,1.5],"grid":[24,20],"t":0.3,"steps":60,"terms":[0.45,-0.3,0,0,0],"modes":[[1,1,0.8,"cos"],[0,2,0.1,"sin"]],"mean":0.2},
+    {"id":"G03","family":"reaction_growth","box":[1.4,2],"grid":[18,20],"t":0.4,"steps":40,"terms":[0,0,0,0,0.7],"modes":[[2,1,0.4,"sin"]],"mean":0.5},
+    {"id":"G04","family":"advection_diffusion","box":[2,0.8],"grid":[24,20],"t":0.18,"steps":180,"terms":[0.3,0.1,0.018,0.018,0],"modes":[[1,0,0.8,"cos"],[0,1,0.4,"sin"]],"mean":0.25},
+    {"id":"G05","family":"anisotropic_diffusion","box":[2.5,1],"grid":[28,24],"t":0.15,"steps":150,"terms":[0,0,0.035,0.008,0],"modes":[[2,1,0.7,"cos"],[1,2,-0.3,"sin"]],"mean":0.2},
+    {"id":"G06","family":"advection_diffusion_reaction","box":[1.8,1.1],"grid":[24,22],"t":0.22,"steps":220,"terms":[-0.23,0.17,0.012,0.019,-0.35],"modes":[[1,1,0.6,"sin"],[0,2,0.2,"cos"]],"mean":0.2},
+    {"id":"G07","family":"one_direction_diffusion_reaction","box":[3.2,2],"grid":[22,20],"t":0.25,"steps":125,"terms":[0,0,0,0.05,-0.2],"modes":[[2,-1,0.7,"sin"],[1,0,0.2,"cos"]],"mean":-0.1},
+    {"id":"G08","family":"taylor_green_2d","side":6.283185307179586,"n":32,"t":0.35,"steps":70,"nu":0.02,"amp":0.8},
+    {"id":"G09","family":"taylor_green_2d","side":4,"n":40,"t":0.24,"steps":80,"nu":0.035,"amp":0.45},
+    {"id":"G10","family":"abc_3d","side":5,"n":18,"t":0.16,"steps":32,"nu":0.02,"amp":0.6}
+  ],
+  "challenge": [
+    {"id":"C01","family":"nonlinear_periodic","box":[2,1],"grid":[28,24],"t":0.18,"steps":60,"nu":0.012,"psi":[[1,1,0.06,"sin"],[2,0,0.032,"cos"],[0,1,0.025,"sin"]]},
+    {"id":"C02","family":"nonlinear_periodic","box":[3,2],"grid":[32,28],"t":0.3,"steps":75,"nu":0.008,"psi":[[1,0,0.12,"cos"],[1,2,-0.05,"sin"],[0,1,0.14,"sin"]]},
+    {"id":"C03","family":"nonlinear_periodic","box":[1,1],"grid":[32,32],"t":0.12,"steps":60,"nu":0.006,"psi":[[2,1,0.035,"sin"],[0,1,0.06,"cos"],[1,-1,0.024,"cos"]]},
+    {"id":"C04","family":"nonlinear_periodic","box":[4,1.5],"grid":[36,24],"t":0.32,"steps":80,"nu":0.014,"psi":[[3,1,0.07,"cos"],[1,0,0.12,"sin"],[0,2,0.044,"sin"]]},
+    {"id":"C05","family":"nonlinear_periodic","box":[1.5,3],"grid":[24,36],"t":0.24,"steps":80,"nu":0.01,"psi":[[1,2,0.06,"sin"],[2,-1,-0.036,"cos"],[0,1,0.06,"cos"]]},
+    {"id":"C06","family":"nonlinear_periodic","box":[2.8,2.8],"grid":[32,32],"t":0.4,"steps":100,"nu":0.007,"psi":[[1,1,0.17,"cos"],[2,1,0.045,"sin"],[1,-2,-0.048,"cos"]]},
+    {"id":"C07","family":"nonlinear_periodic","box":[1.2,1.8],"grid":[32,34],"t":0.2,"steps":80,"nu":0.018,"psi":[[1,3,0.05,"sin"],[2,0,0.037,"cos"],[0,2,0.048,"cos"]]},
+    {"id":"C08","family":"nonlinear_periodic","box":[2.2,1.6],"grid":[36,30],"t":0.36,"steps":120,"nu":0.009,"psi":[[2,-2,0.045,"cos"],[2,1,0.081,"sin"],[1,0,-0.077,"sin"],[0,1,0.05,"cos"]]},
+    {"id":"C09","family":"cavity_2d","side":0.1,"n":32,"t":0.18,"steps":90,"nu":0.002,"amp":0.6},
+    {"id":"C10","family":"cavity_2d","side":0.22,"n":32,"t":0.35,"steps":100,"nu":0.0018,"amp":0.45}
+  ]
+}

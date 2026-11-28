@@ -1,0 +1,44 @@
+{
+  "G07": {
+    "question_sha256": "d53c7e4430c68be7665f246baa4506fb3ba730390a4874ba8f86b9f5ee3f0221",
+    "title": "体力驱动槽道流",
+    "method": "二维交错网格投影法；中心差分、显式扩散和恒定体力；压力取零均值。",
+    "size": [4,1], "grid": [32,20], "dt": 0.005, "end": 0.25,
+    "viscosity": 0.05, "force": [0.1,0], "periodic": [true,false],
+    "initial": "parabolic", "advection": "centered", "diffusion": "explicit"
+  },
+  "G10": {
+    "question_sha256": "356b316f9b411a754682926f83ccd650693bb29982fb4610748c00ef4474bec6",
+    "title": "均匀体力驱动周期流",
+    "method": "二维周期交错网格投影法；保留完整动量方程与恒定体力；压力取零均值。",
+    "size": [2,1], "grid": [20,12], "dt": 0.005, "end": 0.35, "write_every": 10,
+    "viscosity": 0.01, "force": [0.04,0], "periodic": [true,true],
+    "initial": "uniform", "velocity_initial": [0.2,0],
+    "advection": "centered", "diffusion": "explicit"
+  },
+  "C07": {
+    "question_sha256": "32aab2938b7174d94b44b60a972ea9d0c5c57b411bcff1b711526accd34a003e",
+    "title": "后向台阶流",
+    "method": "台阶贴体交错网格；显式迎风、隐式黏性与压力投影；出口表压固定为零。",
+    "size": [8,2], "grid": [160,40], "step": [2,1], "inlet": [1,2,4],
+    "dt": 0.01, "end": 0.4, "viscosity": 0.03, "periodic": [false,false],
+    "initial": "rest", "advection": "upwind", "diffusion": "implicit"
+  },
+  "C09": {
+    "question_sha256": "60d01ebe231c5c8e3cc9c44089139e0f9004be5757ece7f47d1b0a3cf4f8ecc2",
+    "title": "方腔自然对流",
+    "method": "交错网格投影法；每步先更新温度，再以浮力推进动量；压力取零均值。",
+    "size": [1,1], "grid": [40,40], "dt": 0.004, "end": 0.4,
+    "viscosity": 0.01, "periodic": [false,false], "initial": "rest",
+    "thermal": {"diffusivity": 0.02, "left": 1, "right": 0, "initial": 0.5, "reference": 0.5, "buoyancy": 0.5},
+    "advection": "upwind", "diffusion": "explicit"
+  },
+  "C10": {
+    "question_sha256": "d33862e9a0982cd587bcde71e90bfbfcde5309f61193222549dd4c23abb8efb1",
+    "title": "黏性导热激波管",
+    "method": "二维有限体积 HLLC 对流通量、中心黏性应力与热通量；三阶 SSP 龙格–库塔推进全能量。",
+    "size": [1,0.1], "grid": [100,10], "dt": 0.0005, "end": 0.12,
+    "gamma": 1.4, "gas_constant": 1, "viscosity": 0.001, "conductivity": 0.002,
+    "split": 0.5, "left": [1,0,0,1], "right": [0.125,0,0,0.1]
+  }
+}

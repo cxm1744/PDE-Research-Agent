@@ -1,0 +1,17 @@
+# Reuse the installed, verified Foundation v10 runtime and add current code.
+ARG BASE_IMAGE=foamagent:local
+FROM ${BASE_IMAGE}
+RUN /opt/conda/envs/FoamAgent/bin/python -m pip install --no-cache-dir "pypdf>=5,<7"
+COPY src/ src/
+COPY examples/research/ examples/research/
+COPY scripts/verify_equation_workflow.py scripts/verify_equation_workflow.py
+COPY scripts/verify_question_workflow.py scripts/verify_question_workflow.py
+COPY scripts/benchmark_research_agent.py scripts/benchmark_research_agent.py
+COPY scripts/benchmark_pde_fields.py scripts/benchmark_pde_fields.py
+COPY scripts/benchmark_llm_drafts.py scripts/replay_llm_complete.py scripts/verify_tutorial_replay.py scripts/
+COPY scripts/run_reviewed_flow_designs.py scripts/run_reviewed_flow_designs.py
+COPY scripts/benchmark_llm_complete.py scripts/benchmark_complete_new.py scripts/
+COPY scripts/benchmark_openfoam_only.py scripts/benchmark_openfoam_only.py
+COPY scripts/benchmark_tutorial_followups.py scripts/benchmark_tutorial_followups.py
+COPY scripts/benchmark_adaptive_tutorials.py scripts/benchmark_adaptive_tutorials.py
+COPY benchmarks/research/ benchmarks/research/

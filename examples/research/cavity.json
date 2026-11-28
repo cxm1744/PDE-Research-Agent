@@ -1,0 +1,9 @@
+{
+  "benchmark": "cavity_2d",
+  "dimension": 2,
+  "end_time": 0.1,
+  "viscosity": 0.01,
+  "cells_per_axis": 20,
+  "delta_t": 0.001,
+  "write_every": 10
+}

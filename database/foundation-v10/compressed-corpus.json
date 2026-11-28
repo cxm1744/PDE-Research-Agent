@@ -1,0 +1,10 @@
+{
+  "faiss/Qwen_Qwen3-Embedding-0.6B/openfoam_tutorials_details/index.pkl": {
+    "size": 29825689,
+    "sha256": "a3de2b1a1f33a05c69bba0bf857457ff99b3b41b34839f71588da04336a3b1df"
+  },
+  "raw/openfoam_tutorials_details.txt": {
+    "size": 64026283,
+    "sha256": "9efd2b758405c34d2ea00b951ddc4847de84fb19f2f62c0a96575c0afde925d1"
+  }
+}
