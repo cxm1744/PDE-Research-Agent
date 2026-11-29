@@ -31,8 +31,9 @@ def run_closed_dam(dest, native, data):
     """Use native interFoam with a documented per-column initial pressure."""
     import shutil
     from research_cli import _run_utility
-    from .run_local import run_allrun_and_collect_errors
+    from .research_native_runner import require_foundation_v10, run_native_solver
 
+    require_foundation_v10()
     dest.mkdir(parents=True)
     case=dest/"case"
     p=data
@@ -106,9 +107,9 @@ def run_closed_dam(dest, native, data):
     cells="\n".join(f"{v:.16g}" for v in reduced)
     _put(case,"0/p_rgh",f"dimensions [1 -1 -2 0 0 0 0];\ninternalField nonuniform List<scalar>\n{size}\n(\n{cells}\n);\n"
          +pressure_bc,"volScalarField")
-    errors=run_allrun_and_collect_errors(str(case),timeout=180,max_retries=1,openfoam_target="foundation-v10")
+    errors, execution = run_native_solver(case, "interFoam")
     if errors:
-        raise ValueError("interFoam did not complete; see case/log.interFoam.")
+        raise ValueError(f"{errors[0]['error_content']} See case/log.interFoam.")
     log=(case/"log.interFoam").read_text(errors="replace")
     terminal=[float(t) for t in re.findall(r"(?m)^Time\s*=\s*([0-9.eE+-]+)[^\r\n]*",log)]
     if not terminal or not math.isclose(terminal[-1],p["end"],rel_tol=1e-10):
@@ -122,6 +123,7 @@ def run_closed_dam(dest, native, data):
     water_volume_start=float(np.dot(alpha,volume))
     water_volume_end=float(np.dot(terminal_alpha,volume))
     return {"status":"passed","terminal_time":terminal[-1],"requested_time":p["end"],
+            "native_evidence":execution,
             "terminal_directory":folder.name,"verified_fields":["U","alpha.water","p_rgh"],
             "water_volume_start_per_unit_depth":water_volume_start,"water_volume_end_per_unit_depth":water_volume_end,
             "pressure_initialization":"column-wise hydrostatic integration from zero gauge pressure at the top",

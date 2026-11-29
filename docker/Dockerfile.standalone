@@ -1,0 +1,55 @@
+# Build from repo root: docker build -f docker/Dockerfile.standalone -t pde-research-agent .
+# The optional --target core omits Qwen/FAISS for local explicit inputs and archive operations.
+FROM openfoam/openfoam10-paraview510:latest AS core
+USER root
+WORKDIR /opt/pde-research-agent
+ENV PATH=/opt/pde-python/bin:$PATH \
+    PYTHONUNBUFFERED=1 \
+    MPLBACKEND=Agg
+
+ARG MINICONDA_FILE=Miniconda3-py312_25.1.1-2-Linux-x86_64.sh
+RUN curl --fail --silent --show-error --location --retry 2 --max-time 180 \
+        "https://repo.anaconda.com/miniconda/${MINICONDA_FILE}" -o /tmp/pde-python.sh && \
+    echo "4766d85b5f7d235ce250e998ebb5a8a8210cbd4f2b0fea4d2177b3ed9ea87884  /tmp/pde-python.sh" | sha256sum -c - && \
+    bash /tmp/pde-python.sh -b -p /opt/pde-python && \
+    rm /tmp/pde-python.sh && /opt/pde-python/bin/conda clean -afy
+
+COPY requirements-research.txt ./
+RUN python -m pip install --disable-pip-version-check --no-cache-dir -r requirements-research.txt && \
+    python -m pip check
+
+# Standalone allowlist: no original Foam-Agent graph, utils, services or Python PDE backends.
+COPY src/research_cli.py src/research_tutorial_cli.py src/research_history_cli.py src/
+COPY src/services/research_algorithm_design.py src/services/research_case.py \
+     src/services/research_equations.py src/services/research_flow_fallback.py \
+     src/services/research_flow_source.py src/services/research_followup.py \
+     src/services/research_followup_report.py src/services/research_generated_algorithm.py \
+     src/services/research_generated_report.py src/services/research_heat_source.py \
+     src/services/research_history.py src/services/research_history_report.py \
+     src/services/research_initial.py src/services/research_native_runner.py \
+     src/services/research_openfoam_extra.py src/services/research_openfoam_flow_native.py \
+     src/services/research_openfoam_library.py src/services/research_openfoam_report.py \
+     src/services/research_problem.py src/services/research_question.py \
+     src/services/research_report.py src/services/research_retrieval.py \
+     src/services/research_reviewed_flow.py src/services/research_reviewed_flow_report.py \
+     src/services/research_router.py src/services/research_scalar_spec.py \
+     src/services/research_study.py src/services/research_tutorial_execution.py \
+     src/services/research_tutorial_plan.py src/services/research_vof_box.py src/services/
+COPY examples/research/ examples/research/
+COPY LICENSE THIRD_PARTY_NOTICES.md /opt/pde-research-agent/
+COPY licenses/OpenFOAM-10-COPYING /opt/pde-research-agent/licenses/
+COPY docker/research-entrypoint.sh /usr/local/bin/pde-research-entrypoint
+RUN chmod +x /usr/local/bin/pde-research-entrypoint
+ENTRYPOINT ["/usr/local/bin/pde-research-entrypoint"]
+CMD ["python", "src/research_tutorial_cli.py", "--help"]
+
+FROM core AS full
+COPY requirements-research-rag.txt ./
+RUN python -m pip install --disable-pip-version-check --no-cache-dir \
+      --index-url https://download.pytorch.org/whl/cpu torch==2.5.1 && \
+    python -m pip install --disable-pip-version-check --no-cache-dir -r requirements-research-rag.txt && \
+    python -m pip check
+
+COPY database/foundation-v10/faiss/Qwen_Qwen3-Embedding-0.6B/openfoam_tutorials_structure/index.faiss \
+     database/foundation-v10/faiss/Qwen_Qwen3-Embedding-0.6B/openfoam_tutorials_structure/research-rows.json \
+     database/foundation-v10/faiss/Qwen_Qwen3-Embedding-0.6B/openfoam_tutorials_structure/

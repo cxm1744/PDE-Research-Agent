@@ -10,15 +10,15 @@
 | 直接给定方程或配置，调用 OpenFOAM、做网格对照 | [research_cli.py](../src/research_cli.py) | `main()` 的 `--question-file`、`--equations-file` 或 `--config` 分支 |
 | 导入已完成的计算，或查累计报告的位置 | [research_history_cli.py](../src/research_history_cli.py) | `--add-run` 和 `--show` |
 
-第一次读，从表里第一行的入口开始。先记住分工：**Agent 是整套流程；DeepSeek 提议计划；Python 代码检查计划并调用工具；数值场始终由 OpenFOAM 计算。** Matplotlib 根据这些数据画图。
+建议先看[独立运行指南](research-standalone.md)搭建环境，再从表里第一行的入口开始。先记住分工：**Agent 是整套流程；DeepSeek 提议计划；Python 代码检查计划并调用工具；数值场始终由 OpenFOAM 计算。** Matplotlib 根据这些数据画图。
 
 ## 2. 跟一条自然语言请求走一遍
 
 ![从原题到 OpenFOAM 数值结果：查库、教程适配、原生方案生成、验收与归档](assets/research-agent-flow.svg)
 
 1. **读题：看 `draft_tutorial_plan()`。** 模型调用封装在 [research_router.py](../src/services/research_router.py) 的 `_call_json()`。系统消息提供任务说明和 JSON Schema，用户消息提供原题。当前研究流程实测用 `deepseek-flash`。Pydantic 检查输出结构；`grounding()` 只确认引句确实出现在原文里，所以有引句也不代表模型没有漏掉其他条件。
-2. **检索：看 [research_tutorial_plan.py](../src/services/research_tutorial_plan.py) 的 `find_reference()`。** 它用模型给出的物理描述与求解器提示构造 Query，用 Qwen3-Embedding-0.6B 和 FAISS 检索 **248 条 OpenFOAM 教程结构记录**，再确认本地安装了对应教程。记录中有算例名、求解器、类别和目录结构。检索到 `cavity` 只能说明它是候选，不能证明该算例能表达用户给出的边界和外力。
-3. **分流：回到 `needs_algorithm_fallback()`。** 适配时，`--draft` 保存待审计划；对照原题确认后，用 `--confirmed-plan` 执行。[research_tutorial_execution.py](../src/services/research_tutorial_execution.py) 的 `execute_verified()` 把已审核配置交给 OpenFOAM。典型 `icoFoam` 路径复用教程的 `fvSchemes` 和 `fvSolution`，实际网格和初边值根据原题配置生成。
+2. **检索：看 [research_tutorial_plan.py](../src/services/research_tutorial_plan.py) 的 `find_reference()`。** 它用模型给出的物理描述与求解器提示构造 Query，用 Qwen3-Embedding-0.6B 和 FAISS 检索 **248 条 OpenFOAM 教程结构记录**，再确认本地安装了对应教程。独立版的[检索模块](../src/services/research_retrieval.py)直接使用向量索引和对齐的 JSON 记录。检索到 `cavity` 只能说明它是候选，不能证明该算例能表达用户给出的边界和外力。
+3. **分流：回到 `needs_algorithm_fallback()`。** 适配时，`--draft` 保存待审计划；对照原题确认后，用 `--confirmed-plan` 执行。[research_tutorial_execution.py](../src/services/research_tutorial_execution.py) 的 `execute_verified()` 把已审核配置交给 OpenFOAM。[独立运行器](../src/services/research_native_runner.py)直接启动 icoFoam 或 interFoam 并保存退出状态与日志。典型 `icoFoam` 路径复用教程的 `fvSchemes` 和 `fvSolution`，实际网格和初边值根据原题配置生成。
 4. **没有合适适配：看 [research_openfoam_library.py](../src/services/research_openfoam_library.py)。** 已覆盖的热扩散用 `laplacianFoam`；周期常系数标量对流、异向扩散与反应用 OpenFOAM 接口编译 `pdeScalarFoam`。DeepSeek 写离散格式字典；扩展路径还写可以本地核对的 C++ 方程表达式。物理条件来自独立的原题解析模块：[热扩散](../src/services/research_heat_source.py)与[流动配置](../src/services/research_flow_source.py)，这两处不推进 PDE。通过验收的方案进入自定义算例库；用同一个 `--case-library` 提交完全匹配的条件可跳过模型和检索。未通过核对时只给 OpenFOAM 设计建议。
 5. **验收：分开看「是否算完」和「误差有多大」。** 实算要核对终止时刻、输出字段和相应的数值诊断。只有匹配参考解时才报对应误差；同方法加密前后的差异要单独标明。原生后备路径的报表代码在 [research_openfoam_report.py](../src/services/research_openfoam_report.py)，常规流动报告在 [research_report.py](../src/services/research_report.py)。
 

@@ -146,20 +146,18 @@ def normalize_explicit_notation(raw: dict, question: str):
 
 def find_reference(plan: TutorialPlan, tutorial_root: Path):
     """按物理描述和求解器召回候选，并核对本地确实安装了对应教程。"""
-    from config import Config
-    from utils import retrieve_faiss
+    from .research_retrieval import search_tutorials
 
     solver = plan.suggested_solver
     if not solver:
         return {"status":"no_match","reason":"No compatible solver was proposed."}
-    cfg = Config()
     queries = [f"{plan.search_hint}\ncase solver: {solver}", f"case solver: {solver}"]
     exact_dam=solver=="interFoam" and bool(re.search(r"\bdamBreak\b",plan.search_hint,re.I))
     if exact_dam:
         queries.insert(0,"case name: damBreak\ncase domain: multiphase\ncase solver: interFoam")
     tried = []
     for q in queries:
-        docs = retrieve_faiss("openfoam_tutorials_structure",q,topk=22,config=cfg)
+        docs = search_tutorials(q, topk=22)
         ranked=list(enumerate(docs,1))
         if plan.search_hint:
             hint_tokens={token.casefold() for token in re.findall(r"[A-Za-z0-9_]+",plan.search_hint)}

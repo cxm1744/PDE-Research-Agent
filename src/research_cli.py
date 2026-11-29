@@ -29,10 +29,9 @@ def _run_utility(argv: list[str], case: Path, log_name: str) -> None:
 
 def run_experiment(spec: ResearchSpec, out: Path, usage: dict, fine=None, template: Path | None = None) -> dict:
     from services.research_report import write_report
-    from services.run_local import run_allrun_and_collect_errors
+    from services.research_native_runner import require_foundation_v10, run_native_solver
 
-    if os.getenv('WM_PROJECT_VERSION', '').removeprefix('v') != '10':
-        raise ValueError('Source Foundation OpenFOAM v10 or run in the Foam-Agent v10 image.')
+    require_foundation_v10()
     out.mkdir(parents=True, exist_ok=False)
     case = out / 'case'
     points, rows, evidence, comparison = None, [], {}, None
@@ -52,8 +51,7 @@ def run_experiment(spec: ResearchSpec, out: Path, usage: dict, fine=None, templa
             raise ValueError('Mesh volume does not match the specified domain.')
         write_fields(case, spec, points)
         print('[2/4] Running icoFoam (one attempt)', flush=True)
-        errors = run_allrun_and_collect_errors(str(case), timeout=180, max_retries=1,
-                                               openfoam_target='foundation-v10', output_evidence=evidence)
+        errors, evidence = run_native_solver(case, 'icoFoam')
         print('[3/4] Checking requested output time and native fields', flush=True)
         delivery = check_delivery(case, spec.end_time, count, errors)
         if delivery['status'] == 'passed':
