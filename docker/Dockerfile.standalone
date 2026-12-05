@@ -19,7 +19,7 @@ RUN python -m pip install --disable-pip-version-check --no-cache-dir -r requirem
     python -m pip check
 
 # Standalone allowlist: no original Foam-Agent graph, utils, services or Python PDE backends.
-COPY src/research_cli.py src/research_tutorial_cli.py src/research_history_cli.py src/
+COPY src/research_cli.py src/research_tutorial_cli.py src/research_history_cli.py src/research_agent_cli.py src/research_workflow_cli.py src/
 COPY src/services/research_algorithm_design.py src/services/research_case.py \
      src/services/research_equations.py src/services/research_flow_fallback.py \
      src/services/research_flow_source.py src/services/research_followup.py \
@@ -34,7 +34,10 @@ COPY src/services/research_algorithm_design.py src/services/research_case.py \
      src/services/research_reviewed_flow.py src/services/research_reviewed_flow_report.py \
      src/services/research_router.py src/services/research_scalar_spec.py \
      src/services/research_study.py src/services/research_tutorial_execution.py \
-     src/services/research_tutorial_plan.py src/services/research_vof_box.py src/services/
+     src/services/research_tutorial_plan.py src/services/research_vof_box.py \
+     src/services/research_adaptive_agent.py src/services/research_hybrid_retrieval.py \
+     src/services/research_case_synthesis.py src/services/research_native_study.py \
+     src/services/research_native_tutorial.py src/services/
 COPY examples/research/ examples/research/
 COPY LICENSE THIRD_PARTY_NOTICES.md /opt/pde-research-agent/
 COPY licenses/OpenFOAM-10-COPYING /opt/pde-research-agent/licenses/

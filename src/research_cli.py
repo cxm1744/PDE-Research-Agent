@@ -27,10 +27,12 @@ def _run_utility(argv: list[str], case: Path, log_name: str) -> None:
         raise RuntimeError(f'{argv[0]} exited {complete.returncode}; see case/{log_name}.')
 
 
-def run_experiment(spec: ResearchSpec, out: Path, usage: dict, fine=None, template: Path | None = None) -> dict:
+def run_experiment(spec: ResearchSpec, out: Path, usage: dict, fine=None, template: Path | None = None, *, time_scheme: str = "Euler") -> dict:
     from services.research_report import write_report
     from services.research_native_runner import require_foundation_v10, run_native_solver
 
+    if time_scheme not in {"Euler", "backward"} or (template is not None and time_scheme != "Euler"):
+        raise ValueError("Unsupported time scheme or template override.")
     require_foundation_v10()
     out.mkdir(parents=True, exist_ok=False)
     case = out / 'case'
@@ -41,6 +43,13 @@ def run_experiment(spec: ResearchSpec, out: Path, usage: dict, fine=None, templa
     try:
         print('[1/4] Preparing the OpenFOAM case and mesh', flush=True)
         create_case(case, spec, template=template)
+        if time_scheme != "Euler":
+            schemes = case / "system/fvSchemes"
+            text = schemes.read_text(encoding="ascii")
+            default = "ddtSchemes { default Euler; }"
+            if text.count(default) != 1:
+                raise ValueError("Unexpected native time scheme.")
+            schemes.write_text(text.replace(default, "ddtSchemes { default backward; }"), encoding="ascii")
         _run_utility(['blockMesh'], case, 'log.blockMesh')
         _run_utility(['postProcess', '-func', 'writeCellCentres', '-time', '0'], case, 'log.centres')
         _run_utility(['postProcess', '-func', 'writeCellVolumes', '-time', '0'], case, 'log.volumes')

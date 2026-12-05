@@ -50,9 +50,9 @@ def extract_explicit_problem(question):
     """Read only fully covered source notation; refuse leftover physics."""
     raw=re.sub(r"\s+","",question.strip())
     match=re.fullmatch(
-        rf"(?:我在|在)二维\[0,({FLOAT})\]×\[0,({FLOAT})\]跑(?:温度|标量)方程dt\(([A-Za-z][A-Za-z0-9_]{{0,19}})\)"
+        rf"(?:我想在|我在|请在|在)二维\[0,({FLOAT})\]×\[0,({FLOAT})\](?:跑|求解|计算)(?:温度|标量)方程dt\(([A-Za-z][A-Za-z0-9_]{{0,19}})\)"
         rf"=({FLOAT})\*lap\(\3\)，无源。([^。]+)。初始\3=([^。]+)。"
-        rf"([0-9]+)×([0-9]+)格，dt=({FLOAT})，结束于({FLOAT})秒。",raw,
+        rf"([0-9]+)×([0-9]+)格，dt=({FLOAT})，(?:结束于|算到)({FLOAT})秒。",raw,
     )
     if match is None:
         raise ValueError("No independently verified extraction for this no-tutorial problem; do not drop undefined terms.")

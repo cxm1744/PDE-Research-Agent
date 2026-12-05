@@ -1,16 +1,20 @@
 # PDE Research Agent
 
-可独立运行的 OpenFOAM 偏微分方程数值实验 Agent，最初基于 [Foam-Agent](https://github.com/csml-rpi/Foam-Agent) 扩展。输入方程和初边值后，系统查找可复用算例或检索教程；没有适配教程时，可为受支持的题型生成 OpenFOAM 原生配置或经核验的 C++ 方程片段。实算交给 OpenFOAM v10。
+可独立运行的 OpenFOAM 偏微分方程数值实验 Agent，最初基于 [Foam-Agent](https://github.com/csml-rpi/Foam-Agent) 扩展。提交原题后，统一入口使用 DeepSeek 规划、混合检索寻找参考，由 Python 核验并调度 OpenFOAM v10 实算。研究过程可归档，并可在受支持的入口继续设计对照实验、从已验收的轮次中选择主交付。
 
-![独立版技术流程：原题、四条执行路径、OpenFOAM 实算、验收与归档](docs/assets/research-agent-flow.svg)
+![统一研究入口和原生教程续算：DeepSeek 规划、混合检索、Python 核验、OpenFOAM 实算与独立交付](docs/assets/research-agent-flow.svg)
 
 - **原题校验**：保留方程项、系数、区域和初边值。找到了候选教程，但无法按原题运行时，不会自动换题。
-- **实验归档**：针对同一方程记录父运行、参数差异和所沿用的建议。累计报告附入历轮原报告。
+- **实验归档与交付**：同一研究保留父运行、参数差异和历轮报告。原生教程研究用实测对照决定是否追加实验；停下后再独立选择主交付轮次。
 - **可复现结果**：保留原题、执行配置、数值场和验收记录；图表由 Matplotlib 根据实际求解数据绘制。
 
 ## 独立运行（推荐）
 
 研究入口可只基于 Foundation OpenFOAM v10 运行，不必安装 Foam-Agent。独立镜像、离线示例和 DeepSeek＋RAG 配置见 [独立运行指南](docs/research-standalone.md)。此前版本的镜像命令保留在下面。
+
+[单入口研究流程](docs/research-workflow.md)可直接提交原题、研究目录和预算，自动分开联网规划、断网实算与累计归档。
+
+可选的 [V2 实验工作流](docs/research-agent-v2.md)支持有预算的迭代决策、混合检索和经验证的算例生成。
 
 ## 兼容版启动（Windows PowerShell）
 
@@ -40,9 +44,12 @@ docker run --rm --env-file .env --mount "type=bind,source=$resultRoot,target=/re
 
 本发布包默认只提供 **Foundation OpenFOAM v10 + Qwen3-Embedding-0.6B** 对应的语料和索引（教程结构索引含 248 条记录）。未附其他目标、其他嵌入模型索引或可选的大型网格示例。超出本地求解器和原题核对能力的题型，可以返回设计建议，但不一定能直接实算。
 
-此前发布版的 [20 题评测](benchmarks/research/openfoam_only_v4.json)含 10 道有解析解题和 10 道无解析解题。首轮 20 道均完成 OpenFOAM 实算；解析解组均通过 3% 阈值，最大终时刻相对 L² 误差为 1.6322%。无解析解组中，2 道通过独立谱参考验收，8 道报告同方法加密差异。12 道自定义算例通过验证后入库。
+| 评测 | 交付与数值验收 | 调用与用时 |
+| --- | --- | --- |
+| [20 题冷启动复测](benchmarks/research/openfoam_only_v4.json) | 自定义算例库以空库开始，20/20 完成 OpenFOAM 实算，12 道生成方案后验收入库。解析组 10/10 通过 3% 阈值，最大终时刻相对 L² 误差 1.6322%；其余 2 道通过独立谱参考验收，8 道报告同方法加密场差。 | 32 次模型调用，51,604 token；批次墙钟 295.59 秒。 |
+| 五个原生教程自主续算复测 | 每题最多五轮，完成 19 轮实算；4/5 正常结束诊断，5/5 交付主结果。 | 25 次模型调用，50,027 token；三任务并发墙钟 64.94 秒，不含事后评分。 |
 
-另有 5 个原生教程的五轮续算评测，使用本地规则根据候选试跑选取网格或时间上的调整。这个评测不调用大模型，也不代表 DeepSeek 自主规划水平。
+20 题由评测入口覆盖多条已支持的 OpenFOAM 路径，不能视为统一入口覆盖了全部题型。旧版 25 轮本地规则续算是独立基线。执行完成、主结果交付、通过精度阈值是不同的指标；加密场差不等于真解误差。
 
 - [中文源码阅读指南](docs/research-code-guide-zh.md)
 - [完整运行说明](docs/research.md)

@@ -6,6 +6,8 @@
 
 | 想弄懂什么 | 从哪里打开 | 第一个要看的地方 |
 |---|---|---|
+| 新版统一入口、研究档案和预算 | [run_research_workflow.py](../scripts/run_research_workflow.py) | [research_workflow_cli.py](../src/research_workflow_cli.py) 的 `workflow()` 与 `prepare_plan()` |
+| 原生教程自主续算、停止和交付 | [research_agent_cli.py](../src/research_agent_cli.py) | `native-study`、`review-delivery`；见 [V2 使用说明](research-agent-v2.md) |
 | DeepSeek 读题、OpenFOAM 教程检索、找不到合适教程后的处理 | [research_tutorial_cli.py](../src/research_tutorial_cli.py) | `main()` → `draft_tutorial_plan()` |
 | 直接给定方程或配置，调用 OpenFOAM、做网格对照 | [research_cli.py](../src/research_cli.py) | `main()` 的 `--question-file`、`--equations-file` 或 `--config` 分支 |
 | 导入已完成的计算，或查累计报告的位置 | [research_history_cli.py](../src/research_history_cli.py) | `--add-run` 和 `--show` |
@@ -14,7 +16,9 @@
 
 ## 2. 跟一条自然语言请求走一遍
 
-![从原题到 OpenFOAM 数值结果：查库、教程适配、原生方案生成、验收与归档](assets/research-agent-flow.svg)
+![统一研究入口与原生教程续算：检索、核验、实算和独立交付](assets/research-agent-flow.svg)
+
+新版建议先看[统一研究入口](research-workflow.md)：它将联网规划和断网实算分开，每次首轮都经过 DeepSeek；精确匹配的旧算例只作为设计参考。混合检索由 [research_hybrid_retrieval.py](../src/services/research_hybrid_retrieval.py) 负责。下面以教程 CLI 的兼容路径讲解底层组件；其中 `--auto-run` 命中后跳过模型，是该兼容入口的行为。
 
 1. **读题：看 `draft_tutorial_plan()`。** 模型调用封装在 [research_router.py](../src/services/research_router.py) 的 `_call_json()`。系统消息提供任务说明和 JSON Schema，用户消息提供原题。当前研究流程实测用 `deepseek-flash`。Pydantic 检查输出结构；`grounding()` 只确认引句确实出现在原文里，所以有引句也不代表模型没有漏掉其他条件。
 2. **检索：看 [research_tutorial_plan.py](../src/services/research_tutorial_plan.py) 的 `find_reference()`。** 它用模型给出的物理描述与求解器提示构造 Query，用 Qwen3-Embedding-0.6B 和 FAISS 检索 **248 条 OpenFOAM 教程结构记录**，再确认本地安装了对应教程。独立版的[检索模块](../src/services/research_retrieval.py)直接使用向量索引和对齐的 JSON 记录。检索到 `cavity` 只能说明它是候选，不能证明该算例能表达用户给出的边界和外力。

@@ -101,6 +101,26 @@ def grounding(plan: TutorialPlan, question: str):
     return matches
 
 
+def explicit_abc_input(question: str) -> ABCInput | None:
+    """Recognize the existing exact ABC family without changing source terms."""
+    decimal = r"\d+(?:\.\d+)?"
+    formula = re.escape("*(sin(z)+cos(y),sin(x)+cos(z),sin(y)+cos(x))。")
+    pattern = (
+        rf"三维不可压Navier[–-]Stokes，立方体\[0,(?:2π|2\*pi)\]\^3，三方向周期，"
+        rf"nu=(?P<nu>{decimal})，无外力，压力零均值。t=0时速度为"
+        rf"(?P<amp>{decimal}){formula}"
+        rf"(?P<nx>\d+)×(?P<ny>\d+)×(?P<nz>\d+)，dt=(?P<dt>{decimal})，"
+        rf"(?:每(?P<write>\d+)步保存，)?算到(?P<end>{decimal})(?:s|秒)，要速度分布和能量。"
+    )
+    match = re.fullmatch(pattern, re.sub(r"\s+", "", question))
+    if match is None:
+        return None
+    return ABCInput(side=2 * math.pi, viscosity=float(match["nu"]), amplitude=float(match["amp"]),
+                    end_time=float(match["end"]),
+                    numerics=Controls(nx=int(match["nx"]), ny=int(match["ny"]), nz=int(match["nz"]),
+                                      dt=float(match["dt"]), write_every=int(match["write"]) if match["write"] else None))
+
+
 def normalize_explicit_notation(raw: dict, question: str):
     """Rewrite only patterns whose complete numerical data can be checked against the source."""
     data=deepcopy(raw)
@@ -120,27 +140,14 @@ def normalize_explicit_notation(raw: dict, question: str):
             if box==[0,side]:
                 data["wall"]["box"]=[side,side]
                 edits.append({"field":"wall.box","before":box,"after":[side,side],"source":square[0]})
-    if data.get("route")=="reference_only":
-        # Only this expressly supplied periodic NS notation, not an inferred ABC variant.
-        family=("三维不可压Navier–Stokes，立方体[0,2π]^3，三方向周期，"
-                "nu={nu}，无外力，压力零均值。t=0时速度为"
-                "{amp}*(sin(z)+cos(y),sin(x)+cos(z),sin(y)+cos(x))。"
-                "{nx}×{ny}×{nz}，dt={dt}，算到{end}s，要速度分布和能量。")
-        num=r"(?:\d+(?:\.\d+)?)"
-        names={"nu":num,"amp":num,"nx":r"\d+","ny":r"\d+","nz":r"\d+","dt":num,"end":num}
-        pattern=re.escape(family)
-        for name,type_pattern in names.items():
-            pattern=pattern.replace(re.escape("{"+name+"}"),f"(?P<{name}>{type_pattern})")
-        explicit=re.fullmatch(pattern,re.sub(r"\s+","",question))
-        if explicit:
-            data.update(route="abc",suggested_solver="icoFoam",unresolved=[],
-                        abc={"side":2*math.pi,"viscosity":float(explicit["nu"]),"end_time":float(explicit["end"]),
-                             "amplitude":float(explicit["amp"]),
-                             "numerics":{"nx":int(explicit["nx"]),"ny":int(explicit["ny"]),
-                                         "nz":int(explicit["nz"]),"dt":float(explicit["dt"])}},
+    if data.get("route") == "reference_only":
+        explicit = explicit_abc_input(question)
+        if explicit is not None:
+            data.update(route="abc", suggested_solver="icoFoam", unresolved=[],
+                        abc=explicit.model_dump(exclude_none=True),
                         search_hint="icoFoam periodic incompressible laminar benchmark")
-            edits.append({"field":"route","before":"reference_only","after":"abc",
-                          "source":"The original states the periodic cube and all three exact ABC components."})
+            edits.append({"field": "route", "before": "reference_only", "after": "abc",
+                          "source": "The original states the periodic cube and all three exact ABC components."})
     return data,edits
 
 

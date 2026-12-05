@@ -25,7 +25,7 @@ def text_json(data):
 
 
 def closed_dam_plan(plan, reference, question):
-    if (plan.suggested_solver=="interFoam" and reference.get("status")=="selected" and
+    if ((reference.get("solver") or plan.suggested_solver)=="interFoam" and reference.get("status")=="selected" and
             reference.get("case")=="damBreak"):
         return closed_dam_from_source(question)
     return None
@@ -115,16 +115,49 @@ def automatic_fallback(text, package, output, library=None, *, allow_repair=Fals
     return code
 
 
-def draft_tutorial_plan(question, digest, tutorial_root):
+def route_reference(plan, question, tutorial_root, retrieval):
+    if retrieval == "legacy":
+        return find_reference(plan, tutorial_root)
+    if retrieval != "hybrid":
+        raise ValueError("Unsupported retrieval mode.")
+    from services.research_hybrid_retrieval import retrieve
+
+    if closed_dam_from_source(question):
+        profile, query, required = "closed_dam", "damBreak closed dam multiphase", "adapter_candidate"
+    elif plan.route in {"periodic", "abc", "walls"}:
+        try:
+            spec, _ = build_spec(plan)
+        except ValueError:
+            return {"status": "no_match", "reason": "No reviewed tutorial adapter for this structured plan."}
+        if isinstance(spec, ScalarPeriodicSpec):
+            return {"status": "no_match", "reason": "Periodic scalar uses a verified native fallback."}
+        profile = "wall_cavity" if plan.route == "walls" else "periodic_incompressible"
+        query, required = plan.search_hint, "reference_settings"
+        if spec.ndim == 3:
+            query += " icoFoam pressure reference closed periodic cavity numerical settings"
+    else:
+        return {"status": "no_match", "reason": "No reviewed tutorial adapter for this source."}
+    evidence = retrieve(query, profile, tutorial_root, mode="hybrid-gated")
+    for rank, candidate in enumerate(evidence["candidates"], 1):
+        if candidate["applicability"] == required:
+            return {"status": "selected", "case": candidate["case_name"], "solver": candidate["case_solver"],
+                    "native_path": candidate["native_path"], "rank": rank, "query": query,
+                    "relation": required, "retrieval_trace": evidence}
+    return {"status": "no_match", "reason": "Hybrid candidates did not pass the compatibility gate.",
+            "retrieval_trace": evidence}
+
+
+def draft_tutorial_plan(question, digest, tutorial_root, *, retrieval="legacy"):
     """模型读题、检索候选，必要时补一个数值方案；此阶段不启动求解器。"""
     reply, usage = _call_json(question, INSTRUCTIONS, TutorialPlan.model_json_schema(), 950)
     normalized, edits = normalize_explicit_notation(json.loads(reply), question)
     plan = TutorialPlan.model_validate(normalized)
-    reference = find_reference(plan, tutorial_root)
+    reference = route_reference(plan, question, tutorial_root, retrieval)
     package = {
         "status": "requires_user_review",
         "source_sha256": digest,
         "plan": plan.model_dump(),
+        "retrieval_mode": retrieval,
         "reference": reference,
         "source_quotes": grounding(plan, question),
         "source_normalizations": edits,
@@ -154,7 +187,7 @@ def run_confirmed_plan(question, raw, digest, plan_path, output, tutorial_root, 
         return automatic_fallback(question,approved,output,library)
 
     plan = TutorialPlan.model_validate(approved["plan"])
-    reference = find_reference(plan, tutorial_root)
+    reference = route_reference(plan, question, tutorial_root, approved.get("retrieval_mode", "legacy"))
     explicit = closed_dam_plan(plan, reference, question)
     if explicit:
         native = (tutorial_root / reference["native_path"]).resolve()
@@ -214,7 +247,8 @@ def main():
                     native.run_case(text,config,cached,a.output,library=library,hit=True)
                     print(f"复用 OpenFOAM 算例完成：{a.output/'research_report.pdf'}")
                     return finish(0)
-            package = draft_tutorial_plan(text, digest, root)
+            package = (draft_tutorial_plan(text, digest, root) if a.retrieval == "legacy" else
+                       draft_tutorial_plan(text, digest, root, retrieval=a.retrieval))
             if a.auto_run:
                 return finish(automatic_fallback(text,package,a.output,library,allow_repair=True))
             with a.draft.open("x",encoding="utf-8") as stream:
